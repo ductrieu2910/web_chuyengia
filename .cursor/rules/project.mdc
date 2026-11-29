@@ -1,0 +1,41 @@
+---
+description: Quy định kiến trúc và phân quyền hệ thống (RBAC)
+globs: **/*
+---
+
+# Quy định phân quyền hệ thống (RBAC)
+
+## 1. Các vai trò (Roles) và phạm vi quyền hạn
+
+- **superadmin**:
+  - Toàn quyền hệ thống.
+  - Duy nhất được quản lý tài khoản người dùng (`/users`, quyền `user:manage`).
+  - Quản trị Dashboard (`/dashboard`, quyền `dashboard:view`).
+  - Lịch làm việc (`/schedule`, quyền `schedule:view`).
+  - Quản lý chuyên gia (`/experts/*`, quyền `expert:manage`).
+  - Quản lý danh mục code (`/codes/*`, quyền `code:manage`).
+  - Duyệt yêu cầu cập nhật hồ sơ chuyên gia (`/profile-requests`, quyền `profile_request:review`).
+  - Xem hồ sơ cá nhân (`/me`, quyền `profile:view_own`).
+  - Không thể tự khóa hoặc tự xóa tài khoản của chính mình.
+  - Không thể hạ quyền Super Admin cuối cùng đang hoạt động.
+
+- **admin**:
+  - Dùng Dashboard (`/dashboard`, quyền `dashboard:view`).
+  - Lịch làm việc (`/schedule`, quyền `schedule:view`).
+  - Quản lý chuyên gia (`/experts/*`, quyền `expert:manage`).
+  - Quản lý danh mục code (`/codes/*`, quyền `code:manage`).
+  - Duyệt yêu cầu cập nhật hồ sơ chuyên gia (`/profile-requests`, quyền `profile_request:review`).
+  - Xem hồ sơ cá nhân (`/me`, quyền `profile:view_own`).
+  - **Không** được phép truy cập Quản lý tài khoản (`/users`).
+
+- **user** (Chuyên gia):
+  - Gắn với đúng 1 hồ sơ chuyên gia qua `expertId`.
+  - Chỉ xem hồ sơ của chính mình tại `/me` (quyền `profile:view_own`, chỉ đọc).
+  - Chỉ gửi yêu cầu cập nhật hồ sơ của mình (quyền `profile:request_update`), không sửa trực tiếp.
+  - Mọi thay đổi chỉ có hiệu lực sau khi admin hoặc superadmin duyệt tại route mới `/profile-requests`.
+  - Không truy cập bất kỳ route quản trị nào khác.
+
+## 2. Cơ chế bảo vệ phân quyền 3 lớp
+- **Lớp 1 (Menu sidebar)**: Lọc động các mục menu theo bảng `ROLE_PERMISSIONS` sử dụng `can()` / `hasPermission()`, không hard-code role trong components.
+- **Lớp 2 (Route Guard)**: Bọc các route bằng `ProtectedRoute`, kiểm tra phiên đăng nhập và quyền hạn theo bảng `ROUTE_PERMISSIONS`. Nếu chưa đăng nhập $\rightarrow$ `/login`, nếu không đủ quyền $\rightarrow$ `/403`.
+- **Lớp 3 (Service Layer)**: Kiểm tra thông qua `assertPermission()` hoặc kiểm tra quyền người gọi trước khi thực hiện thao tác dữ liệu; ném `ForbiddenError` (403) nếu không đủ quyền.
