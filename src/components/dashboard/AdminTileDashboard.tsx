@@ -245,6 +245,17 @@ export const AdminTileDashboard: React.FC = () => {
         statNumber: mdData?.counts?.skill?.total ?? 0,
         statLabel: t('common:detail'),
       },
+      {
+        key: 'certification_standard',
+        title: t('dashboard:tile_certification_standard'),
+        subtitle: t('dashboard:tile_certification_standard_desc'),
+        path: '/certification-standards',
+        icon: <CheckCircleOutlined />,
+        iconBg: '#f0f5ff',
+        iconColor: '#2f54eb',
+        statNumber: mdData?.counts?.certification_standard?.total ?? 0,
+        statLabel: t('common:detail'),
+      },
     ],
     [
       t,

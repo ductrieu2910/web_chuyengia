@@ -1,6 +1,7 @@
 import {
   AppstoreOutlined,
   CalendarOutlined,
+  CheckCircleOutlined,
   CheckSquareOutlined,
   ClearOutlined,
   FileTextOutlined,
@@ -43,6 +44,7 @@ const CLUSTER_ICON_MAP: Record<string, React.ReactNode> = {
   training_course: <ReadOutlined style={{ color: '#52c41a' }} />,
   certification: <TrophyOutlined style={{ color: '#fadb14' }} />,
   skill: <ThunderboltOutlined style={{ color: '#13c2c2' }} />,
+  certification_standard: <CheckCircleOutlined style={{ color: '#2f54eb' }} />,
 };
 
 export interface ModulePermissionModalProps {
@@ -105,6 +107,8 @@ export const ModulePermissionModal: React.FC<ModulePermissionModalProps> = ({
     if (clusterKey === 'training_course') return t('masterData:module_training_course');
     if (clusterKey === 'certification') return t('masterData:module_certification');
     if (clusterKey === 'skill') return t('masterData:module_skill');
+    if (clusterKey === 'certification_standard')
+      return t('masterData:module_certification_standard_full');
     return fallback;
   };
 

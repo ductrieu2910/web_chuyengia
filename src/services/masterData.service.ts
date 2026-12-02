@@ -15,8 +15,13 @@ import { ForbiddenError, getStoredCurrentUser, hasUserPermission } from '../util
 import { isDuplicateName, normalizeVietnameseText } from '../utils/textNormalize';
 import { recordAuditLog } from './auditLog.service';
 import { getExpertsSnapshot, saveExpertDirectly } from './expert.service';
+import seededCertificationStandards from '../mock/certificationStandards.json';
 
 export const MASTER_DATA_STORAGE_KEY = '__master_data_store__';
+
+export const INITIAL_CERTIFICATION_STANDARDS = seededCertificationStandards as Array<
+  Omit<MasterDataItem, 'createdAt' | 'updatedAt'>
+>;
 
 /**
  * Danh sách đầy đủ các Loại hợp đồng chuẩn hóa trong hệ thống kèm thời hạn mặc định
@@ -222,17 +227,47 @@ export function getLocalMasterDataStore(): MasterDataItem[] {
       }
     }
 
+    // Đảm bảo module Chuẩn mực chứng nhận luôn được nạp đầy đủ từ dữ liệu LIMS (chống trùng theo limsId / tên)
+    const hasSeededCertStd = items.some((i) => i.type === 'certification_standard');
+    if (!hasSeededCertStd) {
+      for (const def of INITIAL_CERTIFICATION_STANDARDS) {
+        const existing = items.find(
+          (i) =>
+            i.type === 'certification_standard' &&
+            ((def.limsId && i.limsId === def.limsId) || isDuplicateName(i.name, def.name)),
+        );
+        if (!existing) {
+          items.push({
+            ...def,
+            type: 'certification_standard',
+            createdAt: now,
+            updatedAt: now,
+          });
+          modified = true;
+        }
+      }
+    }
+
     if (modified || !raw) {
       localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(items));
     }
 
     return items;
   } catch {
-    return INITIAL_CONTRACT_TYPES.map((c) => ({
-      ...c,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }));
+    const now = new Date().toISOString();
+    return [
+      ...INITIAL_CONTRACT_TYPES.map((c) => ({
+        ...c,
+        createdAt: now,
+        updatedAt: now,
+      })),
+      ...INITIAL_CERTIFICATION_STANDARDS.map((c) => ({
+        ...c,
+        type: 'certification_standard' as const,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    ];
   }
 }
 
@@ -313,6 +348,13 @@ export function countExpertsUsingItem(item: MasterDataItem): number {
           (exp.skills || []).some((s) => isDuplicateName(s, item.name));
         break;
       }
+
+      case 'certification_standard': {
+        const csIds = ((exp as unknown as Record<string, unknown>).certificationStandardIds as string[]) || [];
+        isUsed = csIds.includes(item.id) ||
+          (exp.certificationStandards || []).some((s) => isDuplicateName(s, item.name));
+        break;
+      }
     }
 
     if (isUsed) {
@@ -336,13 +378,17 @@ export async function getMasterDataList(
   const allItems = getLocalMasterDataStore();
   let list = allItems.filter((item) => item.type === type);
 
-  // Tìm kiếm theo từ khóa (Mã, Tên, Mô tả)
+  // Tìm kiếm theo từ khóa (Mã, Tên, Mô tả, Tên sản phẩm, Yêu cầu, Phân loại)
   if (params.keyword?.trim()) {
     const q = normalizeVietnameseText(params.keyword);
+    const qLower = params.keyword.trim().toLowerCase();
     list = list.filter((item) =>
-      item.code.toLowerCase().includes(params.keyword!.trim().toLowerCase()) ||
+      item.code.toLowerCase().includes(qLower) ||
       item.normalizedName.includes(q) ||
-      (item.description && normalizeVietnameseText(item.description).includes(q)),
+      (item.description && normalizeVietnameseText(item.description).includes(q)) ||
+      (item.productName && normalizeVietnameseText(item.productName).includes(q)) ||
+      (item.requirement && normalizeVietnameseText(item.requirement).includes(q)) ||
+      (item.applicableTypes && item.applicableTypes.some((t) => t.toLowerCase().includes(qLower))),
     );
   }
 
@@ -422,6 +468,7 @@ export async function createMasterDataItem(dto: CreateMasterDataItemDTO): Promis
     training_course: 'DT',
     certification: 'CC',
     skill: 'KN',
+    certification_standard: 'CM',
     personnel_type: 'HD',
   };
   const prefix = prefixMap[dto.type] || 'MD';
@@ -463,6 +510,24 @@ export async function createMasterDataItem(dto: CreateMasterDataItemDTO): Promis
     description: dto.description?.trim() || '',
     durationValue: dto.durationValue,
     durationUnit: dto.durationUnit,
+    ...(dto.type === 'certification_standard'
+      ? {
+          productName: dto.productName?.trim() || '',
+          requirement: dto.requirement?.trim() || '',
+          cycle:
+            dto.cycle !== undefined && dto.cycle !== null && !isNaN(Number(dto.cycle))
+              ? Math.max(0, Math.floor(Number(dto.cycle)))
+              : 0,
+          cycleUnit: dto.cycleUnit || 'DAY',
+          warningDays:
+            dto.warningDays !== undefined && dto.warningDays !== null && !isNaN(Number(dto.warningDays))
+              ? Math.max(0, Math.floor(Number(dto.warningDays)))
+              : 0,
+          applicableTypes: Array.isArray(dto.applicableTypes) ? dto.applicableTypes : [],
+          subGroups: Array.isArray(dto.subGroups) ? dto.subGroups : [],
+          limsId: dto.limsId,
+        }
+      : {}),
     createdBy: caller.fullName || caller.username,
     updatedBy: caller.fullName || caller.username,
     createdAt: now,
@@ -528,6 +593,20 @@ export async function updateMasterDataItem(
 
   existing.durationValue = dto.durationValue !== undefined && dto.durationValue !== null && !isNaN(Number(dto.durationValue)) && Number(dto.durationValue) > 0 ? Number(dto.durationValue) : undefined;
   existing.durationUnit = existing.durationValue ? dto.durationUnit : undefined;
+
+  if (type === 'certification_standard') {
+    if (dto.productName !== undefined) existing.productName = dto.productName.trim();
+    if (dto.requirement !== undefined) existing.requirement = dto.requirement.trim();
+    if (dto.cycle !== undefined && dto.cycle !== null && !isNaN(Number(dto.cycle))) {
+      existing.cycle = Math.max(0, Math.floor(Number(dto.cycle)));
+    }
+    if (dto.cycleUnit !== undefined) existing.cycleUnit = dto.cycleUnit;
+    if (dto.warningDays !== undefined && dto.warningDays !== null && !isNaN(Number(dto.warningDays))) {
+      existing.warningDays = Math.max(0, Math.floor(Number(dto.warningDays)));
+    }
+    if (dto.applicableTypes !== undefined) existing.applicableTypes = dto.applicableTypes;
+    if (dto.subGroups !== undefined) existing.subGroups = dto.subGroups;
+  }
 
   existing.updatedBy = caller.fullName || caller.username;
   existing.updatedAt = new Date().toISOString();
@@ -758,6 +837,22 @@ export async function mergeMasterData(dto: MergeMasterDataDTO): Promise<MergeRes
         }
         break;
       }
+
+      case 'certification_standard': {
+        const csIds = (expRecord.certificationStandardIds as string[]) || [];
+        const css = exp.certificationStandards || [];
+        const hasSource = csIds.some((id) => sourceIds.includes(id)) ||
+          css.some((s) => sourceNames.some((sn) => isDuplicateName(s, sn)));
+
+        if (hasSource) {
+          const updatedCsIds = Array.from(new Set(csIds.filter((id) => !sourceIds.includes(id)).concat(targetItem.id)));
+          const updatedCss = Array.from(new Set(css.filter((s) => !sourceNames.some((sn) => isDuplicateName(s, sn))).concat(targetItem.name)));
+          expRecord.certificationStandardIds = updatedCsIds;
+          exp.certificationStandards = updatedCss;
+          changed = true;
+        }
+        break;
+      }
     }
 
     if (changed) {
@@ -855,14 +950,30 @@ export async function exportMasterDataToExcel(type: MasterDataType): Promise<Blo
   const list = allItems.filter((i) => i.type === type);
   list.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 
-  const rows = list.map((item, idx) => ({
-    STT: idx + 1,
-    'Mã danh mục': item.code,
-    'Tên danh mục': item.name,
-    'Mô tả': item.description || '',
-    'Ngày tạo': item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '',
-    'Ngày cập nhật': item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('vi-VN') : '',
-  }));
+  const rows =
+    type === 'certification_standard'
+      ? list.map((item, idx) => ({
+          STT: idx + 1,
+          'Mã': item.code,
+          'Tên chuẩn mực': item.name,
+          'Tên sản phẩm': item.productName || '',
+          'Yêu cầu': item.requirement || '',
+          'Chu kỳ': item.cycle ?? 0,
+          'Loại': item.cycleUnit || 'DAY',
+          'Ngày cảnh báo': item.warningDays ?? 0,
+          'Phân loại (Type)': (item.applicableTypes || []).join(', '),
+          'Mô tả': item.description || '',
+          'Ngày tạo': item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '',
+          'Ngày cập nhật': item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('vi-VN') : '',
+        }))
+      : list.map((item, idx) => ({
+          STT: idx + 1,
+          'Mã danh mục': item.code,
+          'Tên danh mục': item.name,
+          'Mô tả': item.description || '',
+          'Ngày tạo': item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '',
+          'Ngày cập nhật': item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('vi-VN') : '',
+        }));
 
   const worksheet = XLSX.utils.json_to_sheet(rows);
   const workbook = XLSX.utils.book_new();
@@ -911,6 +1022,7 @@ export async function importMasterDataFromExcel(
     training_course: 'DT',
     certification: 'CC',
     skill: 'KN',
+    certification_standard: 'CM',
     personnel_type: 'HD',
   };
   const prefix = prefixMap[type] || 'MD';
@@ -920,7 +1032,7 @@ export async function importMasterDataFromExcel(
     const rowNum = i + 2;
 
     const rawCode = (row['Mã danh mục'] || row['Mã'] || row['Code'] || '') as string;
-    const rawName = (row['Tên danh mục'] || row['Tên'] || row['Name'] || '') as string;
+    const rawName = (row['Tên danh mục'] || row['Tên chuẩn mực'] || row['Tên'] || row['Name'] || '') as string;
     const rawDesc = (row['Mô tả'] || row['Description'] || '') as string;
 
     const name = String(rawName).trim();
@@ -949,6 +1061,8 @@ export async function importMasterDataFromExcel(
     }
 
     const now = new Date().toISOString();
+    const rawCycleUnit = String(row['Loại'] || 'DAY').trim().toUpperCase();
+    const rawTypes = String(row['Phân loại (Type)'] || row['Type'] || '').trim();
     const newItem: MasterDataItem = {
       id: `md-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       type,
@@ -956,6 +1070,23 @@ export async function importMasterDataFromExcel(
       name,
       normalizedName: normalizeVietnameseText(name),
       description: String(rawDesc).trim(),
+      ...(type === 'certification_standard'
+        ? {
+            productName: String(row['Tên sản phẩm'] || '').trim(),
+            requirement: String(row['Yêu cầu'] || '').trim(),
+            cycle: Math.max(0, Number.parseInt(String(row['Chu kỳ'] ?? '0'), 10) || 0),
+            cycleUnit:
+              rawCycleUnit === 'MONTH' || rawCycleUnit === 'YEAR' ? rawCycleUnit : 'DAY',
+            warningDays: Math.max(0, Number.parseInt(String(row['Ngày cảnh báo'] ?? '0'), 10) || 0),
+            applicableTypes: rawTypes
+              ? rawTypes
+                  .split(/[,|]/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              : [],
+            subGroups: [],
+          }
+        : {}),
       createdBy: caller.fullName || caller.username,
       updatedBy: caller.fullName || caller.username,
       createdAt: now,

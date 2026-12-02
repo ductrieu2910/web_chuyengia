@@ -10,7 +10,8 @@
     "format": "prettier --write .",
     "preview": "vite preview",
     "test": "node scripts/test-suite.mjs",
-    "convert:codes": "node scripts/convert-codes.mjs"
+    "convert:codes": "node scripts/convert-codes.mjs",
+    "seed:certification-standards": "node scripts/seed-certification-standards.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",

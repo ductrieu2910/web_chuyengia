@@ -2,9 +2,11 @@ import {
   ApartmentOutlined,
   AppstoreOutlined,
   AuditOutlined,
+  CheckCircleOutlined,
   DeleteOutlined,
   DownloadOutlined,
   EditOutlined,
+  EyeOutlined,
   FileTextOutlined,
   MergeCellsOutlined,
   PlusOutlined,
@@ -41,10 +43,12 @@ import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatDateTime } from '../../utils/format';
 import { useMasterDataList, useMasterDataMutations } from '../../hooks';
 import {
+  CERTIFICATION_STANDARD_TYPE_FLAGS,
   MASTER_DATA_MODULES,
   type CreateMasterDataItemDTO,
   type MasterDataItem,
@@ -67,10 +71,12 @@ const MODULE_ICON_MAP: Record<MasterDataType, React.ReactNode> = {
   training_course: <ReadOutlined style={{ color: '#eb2f96' }} />,
   certification: <TrophyOutlined style={{ color: '#fadb14' }} />,
   skill: <ThunderboltOutlined style={{ color: '#fa541c' }} />,
+  certification_standard: <CheckCircleOutlined style={{ color: '#2f54eb' }} />,
 };
 
 export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type }) => {
   const { t, i18n } = useTranslation(['masterData', 'common']);
+  const navigate = useNavigate();
   const { user } = useAuth();
   const config = useMemo(() => MASTER_DATA_MODULES.find((m) => m.type === type)!, [type]);
   const moduleTitle = t(`masterData:module_${type}`, { defaultValue: config.label });
@@ -137,6 +143,14 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
     if (type === 'contract_type') {
       form.setFieldsValue({ durationUnit: 'month' });
     }
+    if (type === 'certification_standard') {
+      form.setFieldsValue({
+        cycle: 0,
+        cycleUnit: 'DAY',
+        warningDays: 0,
+        applicableTypes: [],
+      });
+    }
     setIsFormModalOpen(true);
   };
 
@@ -148,6 +162,12 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
       description: item.description,
       durationValue: item.durationValue,
       durationUnit: item.durationUnit || 'month',
+      productName: item.productName || '',
+      requirement: item.requirement || '',
+      cycle: item.cycle ?? 0,
+      cycleUnit: item.cycleUnit || 'DAY',
+      warningDays: item.warningDays ?? 0,
+      applicableTypes: item.applicableTypes || [],
     });
     setIsFormModalOpen(true);
   };
@@ -164,6 +184,26 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
           : undefined;
       const durUnit = durVal ? values.durationUnit || 'month' : undefined;
 
+      const certStdPayload =
+        type === 'certification_standard'
+          ? {
+              productName: values.productName,
+              requirement: values.requirement,
+              cycle:
+                values.cycle !== undefined && values.cycle !== null && !isNaN(Number(values.cycle))
+                  ? Math.max(0, Math.floor(Number(values.cycle)))
+                  : 0,
+              cycleUnit: values.cycleUnit || 'DAY',
+              warningDays:
+                values.warningDays !== undefined &&
+                values.warningDays !== null &&
+                !isNaN(Number(values.warningDays))
+                  ? Math.max(0, Math.floor(Number(values.warningDays)))
+                  : 0,
+              applicableTypes: values.applicableTypes || [],
+            }
+          : {};
+
       if (editingItem) {
         await updateMutation.mutateAsync({
           id: editingItem.id,
@@ -172,6 +212,7 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
             description: values.description,
             durationValue: durVal,
             durationUnit: durUnit,
+            ...certStdPayload,
           },
         });
         message.success(t('masterData:toast_edit_success'));
@@ -182,6 +223,7 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
           description: values.description,
           durationValue: durVal,
           durationUnit: durUnit,
+          ...certStdPayload,
         });
         message.success(t('masterData:toast_add_success'));
       }
@@ -302,9 +344,18 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
       sortOrder: sortField === 'name' ? sortOrder : undefined,
       render: (name: string, record) => (
         <div>
-          <Text strong style={{ fontSize: 13 }}>
-            {name}
-          </Text>
+          {type === 'certification_standard' ? (
+            <Link
+              to={`/certification-standards/${record.id}`}
+              style={{ fontWeight: 600, fontSize: 13, color: '#1677ff' }}
+            >
+              {name}
+            </Link>
+          ) : (
+            <Text strong style={{ fontSize: 13 }}>
+              {name}
+            </Text>
+          )}
           {record.description && (
             <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 2 }}>{record.description}</div>
           )}
@@ -336,6 +387,18 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
           },
         ]
       : []),
+    ...(type === 'certification_standard'
+      ? [
+          {
+            title: t('masterData:col_product_name'),
+            dataIndex: 'productName',
+            key: 'productName',
+            width: 200,
+            render: (val?: string) =>
+              val ? <Text style={{ fontSize: 13 }}>{val}</Text> : <Text type="secondary">—</Text>,
+          },
+        ]
+      : []),
     {
       title: t('masterData:col_updated_at'),
       dataIndex: 'updatedAt',
@@ -353,6 +416,16 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
       render: (_, record) => {
         return (
           <Space size={4}>
+            {type === 'certification_standard' && (
+              <Tooltip title={t('common:detail')}>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<EyeOutlined />}
+                  onClick={() => navigate(`/certification-standards/${record.id}`)}
+                />
+              </Tooltip>
+            )}
             {canEdit && (
               <Tooltip title={t('common:edit')}>
                 <Button
@@ -550,6 +623,7 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
         columns={columns}
         dataSource={data?.data || []}
         loading={isLoading}
+        scroll={type === 'certification_standard' ? { x: 1150 } : undefined}
         rowSelection={
           canDeleteMerge
             ? {
@@ -665,6 +739,72 @@ export const MasterDataModulePage: React.FC<MasterDataModulePageProps> = ({ type
                 </Form.Item>
               </Space.Compact>
             </Form.Item>
+          )}
+
+          {type === 'certification_standard' && (
+            <>
+              <Form.Item label={t('masterData:field_product_name_label')} name="productName">
+                <Input placeholder={t('masterData:field_product_name_placeholder')} />
+              </Form.Item>
+
+              <Row gutter={12}>
+                <Col xs={24} sm={12}>
+                  <Form.Item label={t('masterData:field_requirement_label')} name="requirement">
+                    <Input placeholder={t('masterData:field_requirement_placeholder')} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item label={t('masterData:field_warning_days_label')} name="warningDays">
+                    <InputNumber
+                      min={0}
+                      step={1}
+                      precision={0}
+                      style={{ width: '100%' }}
+                      placeholder="0"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Form.Item label={t('masterData:field_cycle_label')}>
+                <Space.Compact style={{ width: '100%' }}>
+                  <Form.Item name="cycle" noStyle>
+                    <InputNumber
+                      min={0}
+                      step={1}
+                      precision={0}
+                      style={{ width: '60%' }}
+                      placeholder="0"
+                    />
+                  </Form.Item>
+                  <Form.Item name="cycleUnit" noStyle>
+                    <Select
+                      style={{ width: '40%' }}
+                      options={[
+                        { label: t('masterData:unit_day'), value: 'DAY' },
+                        { label: t('masterData:unit_month'), value: 'MONTH' },
+                        { label: t('masterData:unit_year'), value: 'YEAR' },
+                      ]}
+                    />
+                  </Form.Item>
+                </Space.Compact>
+              </Form.Item>
+
+              <Form.Item
+                label={t('masterData:field_applicable_types_label')}
+                name="applicableTypes"
+              >
+                <Select
+                  mode="multiple"
+                  allowClear
+                  placeholder={t('masterData:field_applicable_types_placeholder')}
+                  options={CERTIFICATION_STANDARD_TYPE_FLAGS.map((flag) => ({
+                    label: flag,
+                    value: flag,
+                  }))}
+                />
+              </Form.Item>
+            </>
           )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16 }}>

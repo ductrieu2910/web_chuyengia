@@ -330,9 +330,10 @@ export const SchedulePage: React.FC = () => {
     }
     const targetTeam = teams.find((t) => t.id === teamId);
     if (targetTeam) {
-      const validExpertsInTeam = (targetTeam.members && targetTeam.members.length > 0
-        ? targetTeam.members
-        : targetTeam.expertIds.map((id) => ({ expertId: id, role: '' }))
+      const validExpertsInTeam = (
+        targetTeam.members && targetTeam.members.length > 0
+          ? targetTeam.members
+          : targetTeam.expertIds.map((id) => ({ expertId: id, role: '' }))
       ).filter((m) => allExperts.some((e) => e.id === m.expertId));
 
       const validIds = validExpertsInTeam.map((m) => m.expertId);
@@ -1654,7 +1655,7 @@ export const SchedulePage: React.FC = () => {
         title={
           <Space>
             <CalendarOutlined style={{ color: '#1677ff' }} />
-            <span>Tạo kế hoạch mới</span>
+            <span>Thêm mới</span>
           </Space>
         }
         open={isCreateModalOpen}
@@ -1679,7 +1680,7 @@ export const SchedulePage: React.FC = () => {
           style={{ marginTop: 16 }}
         >
           <Form.Item
-            label="Tên chương trình"
+            label="Tên"
             name="title"
             rules={[{ required: true, message: 'Vui lòng nhập tên chương trình!' }]}
           >
@@ -1767,7 +1768,7 @@ export const SchedulePage: React.FC = () => {
 
           <Row gutter={16}>
             <Col xs={24} md={12}>
-              <Form.Item label="Hình thức tổ chức" name="format" rules={[{ required: true }]}>
+              <Form.Item label="Hình thức" name="format" rules={[{ required: true }]}>
                 <Radio.Group
                   onChange={(e) => setCreateFormat(e.target.value)}
                   value={createFormat}
@@ -1804,7 +1805,7 @@ export const SchedulePage: React.FC = () => {
 
           {createFormat === 'offline' ? (
             <Form.Item
-              label="Địa điểm tổ chức"
+              label="Địa điểm"
               name="location"
               rules={[{ required: true, message: 'Vui lòng nhập địa điểm tổ chức!' }]}
             >
@@ -2351,7 +2352,11 @@ export const SchedulePage: React.FC = () => {
                           width: 140,
                           render: (r, rec) => {
                             const roleVal = r || rec.roleOrCode;
-                            return roleVal ? <Tag color="blue">{roleVal}</Tag> : <Text type="secondary">—</Text>;
+                            return roleVal ? (
+                              <Tag color="blue">{roleVal}</Tag>
+                            ) : (
+                              <Text type="secondary">—</Text>
+                            );
                           },
                         },
                         {

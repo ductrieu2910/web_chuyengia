@@ -7,3 +7,5 @@ export * from './StandardsPage';
 export * from './TrainingCoursesPage';
 export * from './CertificationsPage';
 export * from './SkillsPage';
+export * from './CertificationStandardsPage';
+export * from './CertificationStandardDetailPage';

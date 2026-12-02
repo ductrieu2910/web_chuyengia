@@ -45,6 +45,12 @@ const StandardsPage = React.lazy(() => import('../pages/master-data/StandardsPag
 const TrainingCoursesPage = React.lazy(() => import('../pages/master-data/TrainingCoursesPage'));
 const CertificationsPage = React.lazy(() => import('../pages/master-data/CertificationsPage'));
 const SkillsPage = React.lazy(() => import('../pages/master-data/SkillsPage'));
+const CertificationStandardsPage = React.lazy(
+  () => import('../pages/master-data/CertificationStandardsPage'),
+);
+const CertificationStandardDetailPage = React.lazy(
+  () => import('../pages/master-data/CertificationStandardDetailPage'),
+);
 
 // Component loading toàn trang khi chuyển route lazy
 const PageLoading: React.FC = () => (
@@ -168,6 +174,13 @@ export const AppRoutes: React.FC = () => {
             </Route>
             <Route element={<ProtectedRoute permission="md:skill:view" />}>
               <Route path="skills" element={<SkillsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute permission="md:certification_standard:view" />}>
+              <Route path="certification-standards" element={<CertificationStandardsPage />} />
+              <Route
+                path="certification-standards/:id"
+                element={<CertificationStandardDetailPage />}
+              />
             </Route>
 
             {/* Quản lý tài khoản: yêu cầu quyền user:manage (Chỉ Super Admin) */}

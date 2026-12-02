@@ -4,6 +4,7 @@ import {
   AuditOutlined,
   BellOutlined,
   CalendarOutlined,
+  CheckCircleOutlined,
   DashboardOutlined,
   FileTextOutlined,
   HomeOutlined,
@@ -104,6 +105,12 @@ const MD_MENU_CONFIG: MdMenuMeta[] = [
     type: 'skill',
     labelKey: 'masterData:module_skill',
     icon: <ThunderboltOutlined />,
+  },
+  {
+    path: '/certification-standards',
+    type: 'certification_standard',
+    labelKey: 'masterData:module_certification_standard',
+    icon: <CheckCircleOutlined />,
   },
 ];
 

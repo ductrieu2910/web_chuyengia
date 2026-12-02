@@ -73,6 +73,14 @@ export const ADMIN_MODULE_PERMISSIONS: Record<AdminModule, Permission[]> = {
     'md:skill:delete_merge',
     'md:skill:import_export',
   ],
+  certification_standard: [
+    'md:certification_standard:view',
+    'md:certification_standard:create',
+    'md:certification_standard:edit',
+    'md:certification_standard:toggle_status',
+    'md:certification_standard:delete_merge',
+    'md:certification_standard:import_export',
+  ],
 };
 
 /**
@@ -145,6 +153,8 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   '/training-courses': 'md:training_course:view',
   '/certifications': 'md:certification:view',
   '/skills': 'md:skill:view',
+  '/certification-standards': 'md:certification_standard:view',
+  '/certification-standards/:id': 'md:certification_standard:view',
 };
 
 /**

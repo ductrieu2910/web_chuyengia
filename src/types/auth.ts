@@ -15,7 +15,8 @@ export type AdminModule =
   | 'standard'
   | 'training_course'
   | 'certification'
-  | 'skill';
+  | 'skill'
+  | 'certification_standard';
 
 export interface AdminModuleConfig {
   key: AdminModule;
@@ -84,6 +85,11 @@ export const ADMIN_MODULES: AdminModuleConfig[] = [
     label: 'Kỹ năng chuyên môn',
     description: 'Quản lý danh mục kỹ năng chuyên môn trọng tâm',
   },
+  {
+    key: 'certification_standard',
+    label: 'Chuẩn mực chứng nhận',
+    description: 'Quản lý danh mục chuẩn mực chứng nhận (nguồn LIMS VinaCert)',
+  },
 ];
 
 export interface AdminModulePermissionCluster {
@@ -141,6 +147,11 @@ export const ADMIN_PERMISSION_CLUSTERS: AdminModulePermissionCluster[] = [
     key: 'skill',
     label: 'Kỹ năng chuyên môn',
     modules: ['skill'],
+  },
+  {
+    key: 'certification_standard',
+    label: 'Chuẩn mực chứng nhận',
+    modules: ['certification_standard'],
   },
 ];
 
