@@ -807,6 +807,8 @@ export async function createExpertWithAccount(
     certificationIds: payload.certificationIds,
     skills: payload.skills || [],
     skillIds: payload.skillIds,
+    certificationStandards: payload.certificationStandards || [],
+    certificationStandardIds: payload.certificationStandardIds,
     gender: payload.gender,
     dateOfBirth: payload.dateOfBirth,
     address: payload.address,

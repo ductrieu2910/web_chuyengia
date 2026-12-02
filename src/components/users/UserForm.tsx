@@ -162,6 +162,8 @@ export const UserForm: React.FC<UserFormProps> = ({
     if (clusterKey === 'training_course') return t('masterData:module_training_course');
     if (clusterKey === 'certification') return t('masterData:module_certification');
     if (clusterKey === 'skill') return t('masterData:module_skill');
+    if (clusterKey === 'certification_standard')
+      return t('masterData:module_certification_standard_full');
     return fallback;
   };
 

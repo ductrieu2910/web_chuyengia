@@ -122,6 +122,8 @@ export interface Expert {
   trainingCourseIds?: string[];
   certificationIds?: string[];
   skillIds?: string[];
+  certificationStandards?: string[];
+  certificationStandardIds?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -195,6 +197,8 @@ export interface CreateExpertWithAccountDTO {
   certificationIds?: string[];
   skills?: string[];
   skillIds?: string[];
+  certificationStandards?: string[];
+  certificationStandardIds?: string[];
   gender?: string;
   dateOfBirth?: string;
   address?: string;

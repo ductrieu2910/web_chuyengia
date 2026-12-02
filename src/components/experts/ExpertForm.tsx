@@ -75,6 +75,7 @@ export interface ExpertFormValues {
   manday: number;
   skills?: string[];
   certifications?: string[];
+  certificationStandards?: string[];
 }
 
 export interface ExpertFormProps {
@@ -203,6 +204,13 @@ export const ExpertForm: React.FC<ExpertFormProps> = ({
       Boolean,
     ) as string[],
   );
+  const { data: certStandardOptions = [] } = useActiveMasterDataOptions(
+    'certification_standard',
+    [
+      ...(initialValues?.certificationStandardIds || []),
+      ...(initialValues?.certificationStandards || []),
+    ].filter(Boolean) as string[],
+  );
 
   // Lấy danh mục mã ngành chuẩn và danh sách mã đã được duyệt của chuyên gia
   const { data: allCodes = [] } = useCodes();
@@ -311,6 +319,11 @@ export const ExpertForm: React.FC<ExpertFormProps> = ({
           initialValues.certificationIds,
           certificationOptions,
         ),
+        certificationStandards: resolveInitialList(
+          initialValues.certificationStandards,
+          initialValues.certificationStandardIds,
+          certStandardOptions,
+        ),
       });
 
       // Phân bổ các documents hiện có vào 5 danh mục upload
@@ -370,6 +383,7 @@ export const ExpertForm: React.FC<ExpertFormProps> = ({
     trainingOptions,
     certificationOptions,
     skillOptions,
+    certStandardOptions,
   ]);
 
   // Kiểm tra tính hợp lệ của tệp khi tải lên (Type, Size, Max Count)
@@ -498,6 +512,10 @@ export const ExpertForm: React.FC<ExpertFormProps> = ({
       const resolvedTrns = resolveItemsList(values.training, trainingOptions);
       const resolvedCerts = resolveItemsList(values.certifications, certificationOptions);
       const resolvedSkills = resolveItemsList(values.skills, skillOptions);
+      const resolvedCertStds = resolveItemsList(
+        values.certificationStandards,
+        certStandardOptions,
+      );
 
       // Chuẩn hóa dữ liệu gửi lên
       const payload: Partial<Expert> = {
@@ -548,6 +566,9 @@ export const ExpertForm: React.FC<ExpertFormProps> = ({
 
         skillIds: resolvedSkills.ids,
         skills: resolvedSkills.names,
+
+        certificationStandardIds: resolvedCertStds.ids,
+        certificationStandards: resolvedCertStds.names,
 
         code: initialValues?.code,
         experience: Number(values.experience) || 0,
@@ -1051,6 +1072,29 @@ export const ExpertForm: React.FC<ExpertFormProps> = ({
                     ((option?.label as string) || '').toLowerCase().includes(input.toLowerCase())
                   }
                   notFoundContent={<MasterDataNotFoundContent moduleName="Kỹ năng chuyên môn" />}
+                />
+              </Form.Item>
+            </Col>
+
+            {/* 9. Chuẩn mực chứng nhận (Không cho nhập tự do, chọn từ Master Data) */}
+            <Col xs={24}>
+              <Form.Item
+                name="certificationStandards"
+                label="Chuẩn mực chứng nhận"
+                extra="Chỉ được chọn từ danh mục Chuẩn mực chứng nhận chuẩn hóa (không nhập tự do)"
+              >
+                <Select
+                  mode="multiple"
+                  size="large"
+                  showSearch
+                  placeholder="Tìm và chọn chuẩn mực chứng nhận..."
+                  options={certStandardOptions}
+                  filterOption={(input, option) =>
+                    ((option?.label as string) || '').toLowerCase().includes(input.toLowerCase())
+                  }
+                  notFoundContent={
+                    <MasterDataNotFoundContent moduleName="Chuẩn mực chứng nhận" />
+                  }
                 />
               </Form.Item>
             </Col>

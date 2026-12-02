@@ -52,6 +52,7 @@ export const ExpertCreatePage: React.FC = () => {
   const { data: trainingOptions = [] } = useActiveMasterDataOptions('training_course');
   const { data: certOptions = [] } = useActiveMasterDataOptions('certification');
   const { data: skillOptions = [] } = useActiveMasterDataOptions('skill');
+  const { data: certStandardOptions = [] } = useActiveMasterDataOptions('certification_standard');
 
   // Modal hiển thị mật khẩu ban đầu
   const [successModalVisible, setSuccessModalVisible] = useState(false);
@@ -99,6 +100,10 @@ export const ExpertCreatePage: React.FC = () => {
         training: values.training || [],
         certifications: values.certifications || [],
         skills: values.skills || [],
+        certificationStandards: values.certificationStandards || [],
+        certificationStandardIds: (values.certificationStandards || [])
+          .map((name) => certStandardOptions.find((o) => o.name === name)?.value)
+          .filter(Boolean) as string[],
         education: values.education?.trim() || undefined,
         address: values.address?.trim() || undefined,
         city: values.city?.trim() || undefined,
@@ -430,13 +435,37 @@ export const ExpertCreatePage: React.FC = () => {
             </Col>
 
             {/* Kỹ năng */}
-            <Col xs={24}>
+            <Col xs={24} md={12}>
               <Form.Item label={t('expert:field_skills')} name="skills">
                 <Select
                   mode="multiple"
                   size="large"
                   placeholder={t('expert:filter_skill_placeholder')}
                   options={skillOptions.map((opt) => ({ label: opt.name, value: opt.name }))}
+                />
+              </Form.Item>
+            </Col>
+
+            {/* Chuẩn mực chứng nhận (chỉ chọn từ Master Data, không nhập tự do) */}
+            <Col xs={24} md={12}>
+              <Form.Item
+                label={t('masterData:module_certification_standard_full')}
+                name="certificationStandards"
+              >
+                <Select
+                  mode="multiple"
+                  size="large"
+                  showSearch
+                  placeholder={t('masterData:search_placeholder', {
+                    itemLabel: t('masterData:module_certification_standard_full'),
+                  })}
+                  options={certStandardOptions.map((opt) => ({
+                    label: opt.label,
+                    value: opt.name,
+                  }))}
+                  filterOption={(input, option) =>
+                    ((option?.label as string) || '').toLowerCase().includes(input.toLowerCase())
+                  }
                 />
               </Form.Item>
             </Col>

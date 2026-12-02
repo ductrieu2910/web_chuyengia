@@ -49,6 +49,7 @@ const MODULE_CODE_PREFIX: Record<MasterDataType, string> = {
   training_course: 'DT',
   certification: 'CC',
   skill: 'KN',
+  certification_standard: 'CM',
 };
 
 const RECOMMENDED_DEFAULTS: Record<MasterDataType, { name: string; description: string; durationValue?: number; durationUnit?: 'day' | 'month' | 'year' }[]> = {
@@ -120,6 +121,7 @@ const RECOMMENDED_DEFAULTS: Record<MasterDataType, { name: string; description: 
     { name: 'Kiểm toán tuân thủ (Compliance Audit)', description: 'Đo lường mức độ tuân thủ luật định và tiêu chuẩn' },
     { name: 'Quản trị chất lượng toàn diện (TQM)', description: 'Áp dụng công cụ cải tiến Kaizen, 5S, Six Sigma' },
   ],
+  certification_standard: [],
 };
 
 function getNextCode(existingItems: MasterDataItem[], type: MasterDataType): string {

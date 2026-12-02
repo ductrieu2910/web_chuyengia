@@ -6,7 +6,45 @@ export type MasterDataType =
   | 'training_course'
   | 'certification'
   | 'skill'
+  | 'certification_standard'
   | 'personnel_type'; // Giữ lại cho việc migration dữ liệu cũ nếu cần
+
+export type CertificationCycleUnit = 'DAY' | 'MONTH' | 'YEAR';
+
+export const CERTIFICATION_STANDARD_TYPE_FLAGS = [
+  'A',
+  'LA',
+  'TE',
+  'O',
+  'ANLM',
+  'LNLM',
+  'TNLM',
+  'NLM',
+] as const;
+
+export interface CertificationStandardSubGroup {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface CertificationStandardClause {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+}
+
+export interface CertificationStandardCodeLink {
+  code: string;
+  name: string;
+}
+
+export interface CertificationStandardDetail {
+  subGroups: CertificationStandardSubGroup[];
+  clauses: CertificationStandardClause[];
+  codes: CertificationStandardCodeLink[];
+}
 
 export interface MasterDataItem {
   id: string;
@@ -17,6 +55,18 @@ export interface MasterDataItem {
   description?: string;
   durationValue?: number;
   durationUnit?: 'day' | 'month' | 'year';
+  // Các trường nghiệp vụ theo LIMS cho module Chuẩn mực chứng nhận
+  productName?: string;
+  requirement?: string;
+  cycle?: number;
+  cycleUnit?: CertificationCycleUnit;
+  warningDays?: number;
+  applicableTypes?: string[];
+  subGroups?: CertificationStandardSubGroup[];
+  subGroupCount?: number;
+  clauseCount?: number;
+  codeCount?: number;
+  limsId?: string;
   createdBy?: string;
   updatedBy?: string;
   createdAt: string;
@@ -114,6 +164,17 @@ export const MASTER_DATA_MODULES: MasterDataModuleConfig[] = [
     description: 'Quản lý các kỹ năng chuyên môn trọng tâm (Kiểm toán bảo mật, Đánh giá quy trình...)',
     iconName: 'ThunderboltOutlined',
   },
+  {
+    type: 'certification_standard',
+    label: 'Chuẩn mực',
+    title: 'Chuẩn mực chứng nhận',
+    slug: 'certification-standards',
+    route: '/certification-standards',
+    codePrefix: 'CM',
+    isMultiSelect: true,
+    description: 'Quản lý danh mục chuẩn mực chứng nhận đồng bộ từ hệ thống LIMS VinaCert',
+    iconName: 'CheckCircleOutlined',
+  },
 ];
 
 export interface CreateMasterDataItemDTO {
@@ -123,6 +184,14 @@ export interface CreateMasterDataItemDTO {
   description?: string;
   durationValue?: number;
   durationUnit?: 'day' | 'month' | 'year';
+  productName?: string;
+  requirement?: string;
+  cycle?: number;
+  cycleUnit?: CertificationCycleUnit;
+  warningDays?: number;
+  applicableTypes?: string[];
+  subGroups?: CertificationStandardSubGroup[];
+  limsId?: string;
 }
 
 export interface UpdateMasterDataItemDTO {
@@ -130,6 +199,13 @@ export interface UpdateMasterDataItemDTO {
   description?: string;
   durationValue?: number;
   durationUnit?: 'day' | 'month' | 'year';
+  productName?: string;
+  requirement?: string;
+  cycle?: number;
+  cycleUnit?: CertificationCycleUnit;
+  warningDays?: number;
+  applicableTypes?: string[];
+  subGroups?: CertificationStandardSubGroup[];
 }
 
 export interface GetMasterDataParams {
